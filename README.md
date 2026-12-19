@@ -67,3 +67,7 @@ python -m shrinkray --help
 ```
 
 The Python demo uses the standard library and Git. Some optional tests need the Daytona SDK, pytest, Node.js or Go. Local mode executes project code directly. Use trusted checkouts only.
+
+## License
+
+ShrinkRay is available under the [MIT License](LICENSE). The bundled [DM Sans](examples/posy/static/dm-sans-license.txt) and [DM Serif Display](examples/posy/static/dm-serif-display-license.txt) fonts retain their own licenses.
