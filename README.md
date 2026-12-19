@@ -1,10 +1,32 @@
 # ShrinkRay
 
-ShrinkRay simplifies repetitive code and gives you a patch to review. Before a cloud worker edits a file, it writes tests against the original code and checks that a new assertion catches a deliberate bug. You can watch each worker in the dashboard and inspect the evidence behind every accepted or rejected change.
+Features, fixes, and quick workarounds leave behind duplicate logic, redundant branches, and extra code paths. Over time, that bloat makes the next change harder to review and easier to get wrong. ShrinkRay finds opportunities to simplify production code and gives maintainers test evidence to decide which changes belong in their repository.
 
+ShrinkRay uses AI to propose reductions, unit tests to check behavior, and temporary sandboxes to execute generated code. It deliberately introduces a bug to check whether the new tests can catch it, freezes the tests, and then verifies the refactor. A separate integration sandbox checks that accepted changes still pass together. The result is a Git patch you can review in your normal pull request workflow.
 Built for Daytona HackSprint Singapore with **Qwen Cloud**, **Nosana** and **Daytona**.
 
 ![ShrinkRay's local demo showing three workers, test results and the activity log](docs/monitor.png)
+
+## Methodology
+
+1. **Pin the input and plan the work.** For a Git repository, the coordinator reads the tracked files at a selected commit. It filters out known test, generated, and vendor paths from the candidate list. In cloud mode, Qwen Cloud ranks eligible file excerpts by simplification opportunity and can suggest how many workers to run. The coordinator enforces concurrency and sandbox limits.
+2. **Establish a baseline and isolate each task.** The coordinator runs the existing suite against the original snapshot in a dedicated integration sandbox. A failing baseline stops the run before any task is dispatched. Each cloud task gets its own temporary Daytona sandbox with outbound networking blocked. The host keeps provider credentials and relays inference requests to Nosana. Test stages use fresh checkouts inside the sandbox.
+3. **Validate the unit tests with mutation testing.** The worker writes unit tests and proposes a small mutation that deliberately changes behavior. At least two new tests must pass against the original code, and a named new assertion must fail against the mutation. Weak tests get one repair attempt. Once the check succeeds, ShrinkRay freezes and hashes the test file before asking for a refactor. The dashboard’s **Mutation** tab shows which tests caught the bug.
+4. **Verify the reduction.** The worker proposes an exact source replacement or a complete revised file. ShrinkRay rejects ambiguous edits and checks that the edit reduces production lines and characters without increasing the estimated branch count. It reruns the original suite and the frozen tests against the edited code and allows one revision using test feedback.
+5. **Integrate and export.** The coordinator considers verified edits one at a time in a fresh checkout in the integration sandbox. A candidate must pass with the original suite and tests from previously accepted changes. ShrinkRay exports a review patch, a production-only patch, and a report with diffs, test results, and mutation evidence. These checks cover the behavior exercised by the tests, so maintainers still review the patch before merging.
+
+## Sponsors and their roles
+
+| Sponsor | Role in ShrinkRay |
+| --- | --- |
+| Qwen Cloud | Plans the run by ranking candidate files, writing task objectives, and recommending worker concurrency in auto mode. |
+| Nosana | Serves the worker models that generate unit tests and mutations, propose refactors, and revise proposals using test feedback. |
+| Daytona | Provides temporary sandboxes for worker execution and a dedicated integration sandbox for the baseline and combined suite. |
+| Alook | Connects a local review bot to the team’s room so reviewers can inspect the run summary and record feedback on a specific patch. |
+
+See what each service receives and how to configure the connections. [Sponsor data flow](SPONSORS.md) · [Integration guide](INTEGRATION.md)
+
+
 
 ## Try it locally
 
